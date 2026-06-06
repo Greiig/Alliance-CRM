@@ -16,6 +16,8 @@ services:
       - ./app/policies/account_policy.rb:/app/app/policies/account_policy.rb
       - ./app/policies/quote_policy.rb:/app/app/policies/quote_policy.rb
       - ./app/models/account.rb:/app/app/models/account.rb
+      - ./app/models/campaign.rb:/app/app/models/campaign.rb
+      - ./app/views/layouts/vueapp.html.erb:/app/app/views/layouts/vueapp.html.erb
       - ./db/migrate:/app/db/migrate
 
   rails:

@@ -1,6 +1,7 @@
 import { frontendURL } from 'dashboard/helper/URLHelper.js';
 
 import CampaignsPageRouteView from './pages/CampaignsPageRouteView.vue';
+import AllCampaignsPage from './pages/AllCampaignsPage.vue';
 import LiveChatCampaignsPage from './pages/LiveChatCampaignsPage.vue';
 import SMSCampaignsPage from './pages/SMSCampaignsPage.vue';
 import WhatsAppCampaignsPage from './pages/WhatsAppCampaignsPage.vue';
@@ -20,8 +21,14 @@ const campaignsRoutes = {
         {
           path: '',
           redirect: to => {
-            return { name: 'campaigns_ongoing_index', params: to.params };
+            return { name: 'campaigns_all_index', params: to.params };
           },
+        },
+        {
+          path: 'all',
+          name: 'campaigns_all_index',
+          meta,
+          component: AllCampaignsPage,
         },
         {
           path: 'ongoing',
