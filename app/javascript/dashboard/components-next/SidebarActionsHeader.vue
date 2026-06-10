@@ -35,8 +35,8 @@ const handleButtonClick = button => {
           @click="handleButtonClick(button)"
         />
         <Button
-          v-tooltip="$t('GENERAL.CLOSE')"
-          icon="i-lucide-x"
+          v-tooltip="'Minimize panel'"
+          icon="i-lucide-panel-right-close"
           ghost
           sm
           @click="$emit('close')"

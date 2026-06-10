@@ -15,10 +15,24 @@ services:
       - ./app/policies/conversation_policy.rb:/app/app/policies/conversation_policy.rb
       - ./app/policies/account_policy.rb:/app/app/policies/account_policy.rb
       - ./app/policies/quote_policy.rb:/app/app/policies/quote_policy.rb
+      - ./app/policies/inbox_policy.rb:/app/app/policies/inbox_policy.rb
+      - ./app/models/team.rb:/app/app/models/team.rb
+      - ./app/controllers/api/v1/accounts/teams_controller.rb:/app/app/controllers/api/v1/accounts/teams_controller.rb
+      - ./app/views/api/v1/models/_team.json.jbuilder:/app/app/views/api/v1/models/_team.json.jbuilder
       - ./app/models/account.rb:/app/app/models/account.rb
       - ./app/models/campaign.rb:/app/app/models/campaign.rb
       - ./app/views/layouts/vueapp.html.erb:/app/app/views/layouts/vueapp.html.erb
+      - ./app/mailboxes/imap/imap_mailbox.rb:/app/app/mailboxes/imap/imap_mailbox.rb
+      - ./app/mailboxes/mailbox_helper.rb:/app/app/mailboxes/mailbox_helper.rb
+      - ./app/services/imap/base_fetch_email_service.rb:/app/app/services/imap/base_fetch_email_service.rb
+      - ./app/services/insurance/client_search_service.rb:/app/app/services/insurance/client_search_service.rb
+      - ./app/models/insurance_campaign.rb:/app/app/models/insurance_campaign.rb
+      - ./app/models/insurance_campaign_client.rb:/app/app/models/insurance_campaign_client.rb
+      - ./app/controllers/api/v1/accounts/insurance_campaigns_controller.rb:/app/app/controllers/api/v1/accounts/insurance_campaigns_controller.rb
       - ./db/migrate:/app/db/migrate
+      - ./docker/entrypoints/rails.sh:/app/docker/entrypoints/rails.sh
+      - ./Gemfile:/app/Gemfile
+      - ./Gemfile.lock:/app/Gemfile.lock
 
   rails:
     <<: *base
@@ -51,7 +65,7 @@ services:
     image: pgvector/pgvector:pg16
     restart: always
     ports:
-      - '127.0.0.1:5432:5432'
+      - '127.0.0.1:5433:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:

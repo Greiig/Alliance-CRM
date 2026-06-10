@@ -32,12 +32,17 @@ function label(s) {
 }
 
 function openCompose(type, quote) {
+  if (type === 'email') {
+    const subject = encodeURIComponent(`Follow up: ${quote.product_name} quote`);
+    const body = encodeURIComponent(
+      `Dear ${quote.name},\n\nThank you for your interest in ${quote.product_name}. We would like to follow up on your quote (Ref: ${quote.reference || '#' + quote.id}).\n\nPlease let us know if you have any questions.\n\nKind regards,\nAlliance Insurance`
+    );
+    window.location.href = `mailto:${quote.email}?subject=${subject}&body=${body}`;
+    return;
+  }
   composeType.value = type;
   composeQuote.value = quote;
-  activeDropdown.value = null;
-  composeMessage.value = type === 'email'
-    ? `Dear ${quote.name},\n\nThank you for your interest in ${quote.product_name}. We would like to follow up on your quote (Ref: ${quote.reference || '#' + quote.id}).\n\nPlease let us know if you have any questions.\n\nKind regards,\nAlliance Insurance`
-    : `Hi ${quote.name}, this is Alliance Insurance following up on your ${quote.product_name} quote (Ref: ${quote.reference || '#' + quote.id}). Please call us to proceed.`;
+  composeMessage.value = `Hi ${quote.name}, this is Alliance Insurance following up on your ${quote.product_name} quote (Ref: ${quote.reference || '#' + quote.id}). Please call us to proceed.`;
   showComposeModal.value = true;
 }
 

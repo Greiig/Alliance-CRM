@@ -8,13 +8,12 @@ const {
 } = require('@egoist/tailwindcss-icons');
 
 const defaultSansFonts = [
+  'Roboto',
   '-apple-system',
   'system-ui',
   'BlinkMacSystemFont',
   '"Segoe UI"',
-  'Roboto',
   '"Helvetica Neue"',
-  'Tahoma',
   'Arial',
   'sans-serif !important',
 ];
@@ -40,8 +39,8 @@ const tailwindConfig = {
     extend: {
       fontFamily: {
         sans: defaultSansFonts,
-        inter: ['Inter', ...defaultSansFonts],
-        interDisplay: ['InterDisplay', ...defaultSansFonts],
+        inter: ['Roboto', ...defaultSansFonts],
+        interDisplay: ['Roboto', ...defaultSansFonts],
       },
       fontWeight: {
         420: '420',

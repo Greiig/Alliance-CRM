@@ -2,6 +2,12 @@
 
 set -x
 
+# Install FreeTDS + tiny_tds for SQL Server connectivity (Insurance Campaign Manager)
+if ! gem list tiny_tds -i > /dev/null 2>&1; then
+  apk add --no-cache freetds-dev > /dev/null 2>&1 || true
+  gem install tiny_tds --no-document
+fi
+
 # Remove a potentially pre-existing server.pid for Rails.
 rm -rf /app/tmp/pids/server.pid
 rm -rf /app/tmp/cache/*

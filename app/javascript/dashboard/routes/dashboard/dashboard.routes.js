@@ -2,6 +2,7 @@ import settings from './settings/settings.routes';
 import conversation from './conversation/conversation.routes';
 import QuotesIndex from './quotes/Index.vue';
 import MarketingIndex from './marketing/Index.vue';
+import CampaignManager from './marketing/CampaignManager.vue';
 import { routes as searchRoutes } from '../../modules/search/search.routes';
 import { routes as contactRoutes } from './contacts/routes';
 import { routes as companyRoutes } from './companies/routes';
@@ -32,6 +33,12 @@ export default {
           path: frontendURL('accounts/:accountId/marketing'),
           name: 'marketing_index',
           component: MarketingIndex,
+          meta: { permissions: ['administrator', 'agent', 'custom_role'] },
+        },
+        {
+          path: frontendURL('accounts/:accountId/insurance-campaigns'),
+          name: 'insurance_campaigns_index',
+          component: CampaignManager,
           meta: { permissions: ['administrator', 'agent', 'custom_role'] },
         },
         ...captainRoutes,

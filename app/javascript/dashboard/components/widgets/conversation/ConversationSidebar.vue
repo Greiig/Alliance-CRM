@@ -18,8 +18,8 @@ const { width: windowWidth } = useWindowSize();
 
 const activeTab = computed(() => {
   const { is_contact_sidebar_open: isContactSidebarOpen } = uiSettings.value;
-
-  if (isContactSidebarOpen) {
+  // Default to open unless the user has explicitly closed it (false)
+  if (isContactSidebarOpen !== false) {
     return 0;
   }
   return null;

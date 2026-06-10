@@ -43,7 +43,8 @@ class InboxPolicy < ApplicationPolicy
   end
 
   def update?
-    @account_user.administrator?
+    @account_user.administrator? ||
+      (@account_user.supervisor? && Current.user.assigned_inboxes.exists?(id: record.id))
   end
 
   def destroy?

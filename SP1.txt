@@ -1,0 +1,71 @@
+CREATE PROCEDURE sp_CRM_SearchClients
+    -- Search parameters (all optional)
+    @PolicyType VARCHAR(20) = NULL,
+    @ExpiryFrom DATE = NULL,
+    @ExpiryTo DATE = NULL,
+    @MinPremium DECIMAL(18,2) = NULL,
+    @MaxPremium DECIMAL(18,2) = NULL,
+    @ClientName VARCHAR(200) = NULL,
+    @PhoneNumber VARCHAR(50) = NULL,
+    @DaysToExpiry INT = NULL,
+    @BusinessType VARCHAR(20) = NULL  -- 'DIRECT' or 'AGENCY'
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    WITH RankedStats AS (
+        SELECT
+            p.party_cnt,
+            p.resolved_name,
+            sf.insurance_ref,
+            TRY_CONVERT(DATE, sf.expiry_date) AS expiry_date,
+            sf.premium_total,
+            sf.product_code,
+            bt.code AS business_type,
+            ppc.forename,
+            c.number AS contact_number,
+            ROW_NUMBER() OVER (
+                PARTITION BY sf.insurance_ref 
+                ORDER BY sf.posting_period_year DESC, sf.posting_period_number DESC
+            ) AS rn
+        FROM
+            Stats_Folder sf
+            INNER JOIN Business_Type bt ON bt.business_type_id = sf.business_type_id
+            INNER JOIN Party p ON p.party_cnt = sf.insurance_holder_cnt
+            INNER JOIN Party_Personal_Client ppc ON ppc.party_cnt = p.party_cnt
+            LEFT JOIN Party_Contact_Usage pcu ON pcu.party_cnt = p.party_cnt
+            LEFT JOIN Contact c ON c.contact_cnt = pcu.contact_cnt AND c.number != '0'
+        WHERE
+            sf.transaction_type_id IN (4, 9, 10)  -- Active policies
+    )
+    SELECT 
+        resolved_name AS ClientName,
+        insurance_ref AS PolicyNumber,
+        product_code AS PolicyType,
+        expiry_date AS ExpiryDate,
+        premium_total AS Premium,
+        contact_number AS ContactNumber,
+        business_type AS BusinessType,
+        forename AS FirstName,
+        CASE 
+            WHEN expiry_date < GETDATE() THEN 'Expired'
+            WHEN expiry_date BETWEEN GETDATE() AND DATEADD(DAY, 30, GETDATE()) THEN 'Expiring Soon'
+            ELSE 'Active'
+        END AS Status,
+        DATEDIFF(DAY, GETDATE(), expiry_date) AS DaysUntilExpiry
+    FROM RankedStats
+    WHERE rn = 1
+        AND (@PolicyType IS NULL OR product_code = @PolicyType)
+        AND (@ExpiryFrom IS NULL OR expiry_date >= @ExpiryFrom)
+        AND (@ExpiryTo IS NULL OR expiry_date <= @ExpiryTo)
+        AND (@MinPremium IS NULL OR premium_total >= @MinPremium)
+        AND (@MaxPremium IS NULL OR premium_total <= @MaxPremium)
+        AND (@ClientName IS NULL OR resolved_name LIKE '%' + @ClientName + '%')
+        AND (@PhoneNumber IS NULL OR contact_number LIKE '%' + @PhoneNumber + '%')
+        AND (@DaysToExpiry IS NULL OR expiry_date BETWEEN GETDATE() AND DATEADD(DAY, @DaysToExpiry, GETDATE()))
+        AND (@BusinessType IS NULL OR business_type = @BusinessType)
+    ORDER BY 
+        CASE WHEN @DaysToExpiry IS NOT NULL THEN expiry_date ELSE NULL END ASC,
+        CASE WHEN @MinPremium IS NOT NULL OR @MaxPremium IS NOT NULL THEN premium_total ELSE NULL END DESC,
+        resolved_name ASC;
+END;

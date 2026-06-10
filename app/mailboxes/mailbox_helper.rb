@@ -1,12 +1,23 @@
 module MailboxHelper
   include MailboxInlineAttachmentHelper
-  include ::FileTypeHelper
 
   private
 
   def create_message
     Rails.logger.info "[MailboxHelper] Creating message #{processed_mail.message_id}"
     return if @conversation.messages.find_by(source_id: processed_mail.message_id).present?
+
+    mail_ts = begin
+      raw = processed_mail.date
+      if raw.present?
+        t = raw.is_a?(DateTime) ? raw.to_time : raw.to_time
+        t > Time.current ? Time.current : t
+      else
+        Time.current
+      end
+    rescue StandardError
+      Time.current
+    end
 
     @message = @conversation.messages.create!(
       account_id: @conversation.account_id,
@@ -16,6 +27,7 @@ module MailboxHelper
       message_type: 'incoming',
       content_type: 'incoming_email',
       source_id: processed_mail.message_id,
+      created_at: mail_ts,
       content_attributes: {
         email: processed_mail.serialized_data,
         cc_email: processed_mail.cc,
@@ -54,12 +66,11 @@ module MailboxHelper
   def process_regular_attachments(attachments)
     Rails.logger.info "[MailboxHelper] Processing regular attachments for message with ID: #{processed_mail.message_id}"
     attachments.each do |mail_attachment|
-      blob = mail_attachment[:blob]
       attachment = @message.attachments.new(
         account_id: @conversation.account_id,
-        file_type: file_type(blob.content_type)
+        file_type: 'file'
       )
-      attachment.file.attach(blob)
+      attachment.file.attach(mail_attachment[:blob])
     end
   end
 

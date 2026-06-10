@@ -96,6 +96,7 @@ class Imap::ImapMailbox
         inbox_id: @inbox.id,
         contact_id: @contact.id,
         contact_inbox_id: @contact_inbox.id,
+        created_at: email_date,
         additional_attributes: {
           source: 'email',
           in_reply_to: in_reply_to,
@@ -107,6 +108,15 @@ class Imap::ImapMailbox
         }
       }
     )
+  end
+
+  def email_date
+    raw = @processed_mail.date
+    return Time.current if raw.blank?
+    t = raw.is_a?(DateTime) ? raw.to_time : raw.to_time
+    t > Time.current ? Time.current : t
+  rescue StandardError
+    Time.current
   end
 
   def find_or_create_contact

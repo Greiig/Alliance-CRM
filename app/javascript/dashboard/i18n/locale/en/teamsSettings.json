@@ -1,35 +1,35 @@
 {
   "TEAMS_SETTINGS": {
-    "NEW_TEAM": "Create new team",
-    "HEADER": "Teams",
-    "LOADING": "Fetching teams",
-    "DESCRIPTION": "Teams allow you to organize agents into groups based on their responsibilities. An agent can belong to multiple teams. When working collaboratively, you can assign conversations to specific teams.",
-    "LEARN_MORE": "Learn more about teams",
-    "COUNT": "{n} team | {n} teams",
-    "SEARCH_PLACEHOLDER": "Search teams...",
-    "NO_RESULTS": "No teams found matching your search",
+    "NEW_TEAM": "Create new department",
+    "HEADER": "Departments",
+    "LOADING": "Fetching departments",
+    "DESCRIPTION": "Departments allow you to organize agents into groups based on their responsibilities. An agent can belong to multiple departments. When working collaboratively, you can assign conversations to specific departments.",
+    "LEARN_MORE": "Learn more about departments",
+    "COUNT": "{n} department | {n} departments",
+    "SEARCH_PLACEHOLDER": "Search departments...",
+    "NO_RESULTS": "No departments found matching your search",
     "LIST": {
-      "404": "There are no teams created on this account.",
-      "EDIT_TEAM": "Edit team",
+      "404": "There are no departments created on this account.",
+      "EDIT_TEAM": "Edit department",
       "NONE": "None"
     },
     "CREATE_FLOW": {
       "CREATE": {
-        "TITLE": "Create a new team",
-        "DESC": "Add a title and description to your new team."
+        "TITLE": "Create a new department",
+        "DESC": "Add a title and description to your new department."
       },
       "AGENTS": {
-        "BUTTON_TEXT": "Add agents to team",
-        "TITLE": "Add agents to team - {teamName}",
-        "DESC": "Add Agents to your newly created team. This lets you collaborate as a team on conversations, get notified on new events in the same conversation."
+        "BUTTON_TEXT": "Add agents to department",
+        "TITLE": "Add agents to department - {teamName}",
+        "DESC": "Add Agents to your newly created department. This lets you collaborate as a department on conversations, get notified on new events in the same conversation."
       },
       "WIZARD_CREATE": {
         "TITLE": "Create",
-        "BODY": "Create a new team of agents."
+        "BODY": "Create a new department of agents."
       },
       "WIZARD_ADD_AGENTS": {
         "TITLE": "Add Agents",
-        "BODY": "Add agents to the team."
+        "BODY": "Add agents to the department."
       },
       "WIZARD_FINISH": {
         "TITLE": "Finish",
@@ -38,24 +38,24 @@
     },
     "EDIT_FLOW": {
       "CREATE": {
-        "TITLE": "Edit your team details",
-        "DESC": "Edit title and description to your team.",
-        "BUTTON_TEXT": "Update team"
+        "TITLE": "Edit your department details",
+        "DESC": "Edit title and description to your department.",
+        "BUTTON_TEXT": "Update department"
       },
       "AGENTS": {
-        "BUTTON_TEXT": "Update agents in team",
-        "TITLE": "Add agents to team - {teamName}",
-        "DESC": "Add Agents to your newly created team. All the added agents will be notified when a conversation is assigned to this team."
+        "BUTTON_TEXT": "Update agents in department",
+        "TITLE": "Add agents to department - {teamName}",
+        "DESC": "Add Agents to your newly created department. All the added agents will be notified when a conversation is assigned to this department."
       },
       "EDIT_WIZARD_DETAILS": {
-        "TITLE": "Team details",
+        "TITLE": "Department details",
         "ROUTE": "settings_teams_edit",
         "BODY": "Change name, description and other details."
       },
       "EDIT_WIZARD_AGENTS": {
         "TITLE": "Edit Agents",
         "ROUTE": "settings_teams_edit_members",
-        "BODY": "Edit agents in your team."
+        "BODY": "Edit agents in your department."
       },
       "EDIT_WIZARD_FINISH": {
         "TITLE": "Finish",
@@ -64,20 +64,20 @@
       }
     },
     "TEAM_FORM": {
-      "ERROR_MESSAGE": "Couldn't save the team details. Try again."
+      "ERROR_MESSAGE": "Couldn't save the department details. Try again."
     },
     "AGENTS": {
       "AGENT": "Agent",
       "EMAIL": "Email",
       "BUTTON_TEXT": "Add agents",
-      "ADD_AGENTS": "Adding Agents to your Team...",
+      "ADD_AGENTS": "Adding Agents to your Department...",
       "SELECT": "select",
       "SELECT_ALL": "select all agents",
       "SELECTED_COUNT": "{selected} out of {total} agents selected."
     },
     "ADD": {
-      "TITLE": "Add agents to team - {teamName}",
-      "DESC": "Add Agents to your newly created team. This lets you collaborate as a team on conversations, get notified on new events in the same conversation.",
+      "TITLE": "Add agents to department - {teamName}",
+      "DESC": "Add Agents to your newly created department. This lets you collaborate as a department on conversations, get notified on new events in the same conversation.",
       "SELECT": "select",
       "SELECT_ALL": "select all agents",
       "SELECTED_COUNT": "{selected} out of {total} agents selected.",
@@ -85,40 +85,45 @@
       "AGENT_VALIDATION_ERROR": "Select at least one agent."
     },
     "FINISH": {
-      "TITLE": "Your team is ready!",
-      "MESSAGE": "You can now collaborate as a team on conversations. Happy supporting ",
+      "TITLE": "Your department is ready!",
+      "MESSAGE": "You can now collaborate as a department on conversations. Happy supporting ",
       "BUTTON_TEXT": "Finish"
     },
     "DELETE": {
       "BUTTON_TEXT": "Delete",
       "API": {
-        "SUCCESS_MESSAGE": "Team deleted successfully.",
-        "ERROR_MESSAGE": "Couldn't delete the team. Try again."
+        "SUCCESS_MESSAGE": "Department deleted successfully.",
+        "ERROR_MESSAGE": "Couldn't delete the department. Try again."
       },
       "CONFIRM": {
-        "TITLE": "Are you sure you want to delete the team?",
+        "TITLE": "Are you sure you want to delete the department?",
         "PLACE_HOLDER": "Please type {teamName} to confirm",
-        "MESSAGE": "Deleting the team will remove the team assignment from the conversations assigned to this team.",
+        "MESSAGE": "Deleting the department will remove the department assignment from the conversations assigned to this department.",
         "YES": "Delete ",
         "NO": "Cancel"
       }
     },
     "SETTINGS": "Settings",
     "FORM": {
-      "UPDATE": "Update team",
-      "CREATE": "Create team",
+      "UPDATE": "Update department",
+      "CREATE": "Create department",
       "NAME": {
-        "LABEL": "Team name",
+        "LABEL": "Department name",
         "PLACEHOLDER": "Example: Sales, Customer Support"
       },
       "DESCRIPTION": {
-        "LABEL": "Team Description",
-        "PLACEHOLDER": "Short description about this team."
+        "LABEL": "Department Description",
+        "PLACEHOLDER": "Short description about this department."
+      },
+      "EMAIL_INBOX": {
+        "LABEL": "Department Email",
+        "PLACEHOLDER": "None (no email assigned)",
+        "NO_INBOXES": "No email inboxes available. Create one in Settings → Inboxes first."
       },
       "AUTO_ASSIGN": {
-        "LABEL": "Allow auto assign for this team."
+        "LABEL": "Allow auto assign for this department."
       },
-      "SUBMIT_CREATE": "Create team"
+      "SUBMIT_CREATE": "Create department"
     }
   }
 }

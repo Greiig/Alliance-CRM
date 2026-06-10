@@ -30,11 +30,11 @@ class Imap::BaseFetchEmailService
     @imap_client ||= build_imap_client
   end
 
-  def mail_info_logger(inbound_mail, seq_no)
+  def mail_info_logger(inbound_mail, uid)
     return if Rails.env.test?
 
     Rails.logger.info("
-      #{channel.provider} Email id: #{inbound_mail.from} - message_source_id: #{inbound_mail.message_id} - sequence id: #{seq_no}")
+      #{channel.provider} Email id: #{inbound_mail.from} - message_source_id: #{inbound_mail.message_id} - uid: #{uid}")
   end
 
   def email_already_present?(channel, message_id)
@@ -42,91 +42,97 @@ class Imap::BaseFetchEmailService
   end
 
   def fetch_mail_for_channel
-    message_ids_with_seq = fetch_message_ids_with_sequence
-    message_ids_with_seq.filter_map do |message_id_with_seq|
-      process_message_id(message_id_with_seq)
+    uid_message_pairs = fetch_message_ids_with_uids
+
+    max_uid = nil
+    results = uid_message_pairs.filter_map do |uid, message_id|
+      max_uid = max_uid ? [max_uid, uid].max : uid
+      process_message_by_uid(uid, message_id)
     end
+
+    save_last_uid(max_uid) if max_uid
+    results
   end
 
-  def process_message_id(message_id_with_seq)
-    seq_no, message_id = message_id_with_seq
+  def fetch_message_ids_with_uids
+    uids = fetch_available_uids
 
-    if message_id.blank?
-      Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Empty message id for #{channel.email} with seq no. <#{seq_no}>."
-      return
+    Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetching mails from #{channel.email}, found #{uids.length} UIDs."
+
+    uid_message_pairs = []
+    uids.each_slice(MAX_MESSAGES_PER_SYNC).each do |batch|
+      append_message_ids_for_uid_batch(batch, uid_message_pairs)
+      break if uid_message_pairs.length >= MAX_MESSAGES_PER_SYNC
     end
 
-    return if email_already_present?(channel, message_id)
-
-    # Fetch the original mail content using the sequence no
-    mail_str = imap_client.fetch(seq_no, 'RFC822')[0].attr['RFC822']
-
-    if mail_str.blank?
-      Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetch failed for #{channel.email} with message-id <#{message_id}>."
-      return
-    end
-
-    inbound_mail = build_mail_from_string(mail_str)
-    mail_info_logger(inbound_mail, seq_no)
-    inbound_mail
+    uid_message_pairs
   end
 
-  # Sends a FETCH command to retrieve data associated with a message in the mailbox.
-  # You can send batches of message sequence number in `.fetch` method.
-  def fetch_message_ids_with_sequence
-    seq_nums = fetch_available_mail_sequence_numbers
+  def fetch_available_uids
+    last_uid = stored_last_uid
 
-    Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetching mails from #{channel.email}, found #{seq_nums.length}."
-
-    message_ids_with_seq = []
-    seq_nums.each_slice(MAX_MESSAGES_PER_SYNC).each do |batch|
-      append_message_ids_for_batch(batch, message_ids_with_seq)
-      if message_ids_with_seq.length >= MAX_MESSAGES_PER_SYNC
-        Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Reached MAX_MESSAGES_PER_SYNC=#{MAX_MESSAGES_PER_SYNC} for #{channel.email}, stopping sync."
-        break
-      end
+    if last_uid > 0
+      # Incremental sync: only fetch messages after the last processed UID
+      uids = imap_client.uid_search(['UID', "#{last_uid + 1}:*"])
+    else
+      # First run: use inbox creation date (capped at 7 days) to avoid importing old backlog
+      uids = imap_client.uid_search(['SINCE', initial_since_date])
     end
 
-    message_ids_with_seq
+    uids || []
+  rescue Net::IMAP::NoResponseError, Net::IMAP::BadResponseError => e
+    Rails.logger.error "[IMAP::FETCH_EMAIL_SERVICE] UID search failed for #{channel.email}: #{e.message}, falling back to date search"
+    imap_client.uid_search(['SINCE', since]) rescue []
   end
 
-  def append_message_ids_for_batch(batch, message_ids_with_seq)
-    # Fetch only message-id only without mail body or contents.
-    batch_message_ids = imap_client.fetch(batch, 'BODY.PEEK[HEADER]')
-    Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetching the batch for #{channel.email}. Found #{batch_message_ids&.length} messages."
+  def append_message_ids_for_uid_batch(uid_batch, uid_message_pairs)
+    batch_data = imap_client.uid_fetch(uid_batch, 'BODY.PEEK[HEADER]')
 
-    # .fetch returns an array of Net::IMAP::FetchData or nil
-    # (instead of an empty array) if there is no matching message.
-    if batch_message_ids.blank?
-      Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetching the batch failed for #{channel.email}."
-      return
-    end
+    Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetching batch for #{channel.email}. Found #{batch_data&.length} messages."
 
-    batch_message_ids.each do |data|
-      entry = build_message_id_entry(data)
+    return if batch_data.blank?
+
+    batch_data.each do |data|
+      uid = data.attr['UID']
+      entry = build_message_id_entry(data.attr['BODY[HEADER]'], uid)
       next if entry.nil?
 
-      message_ids_with_seq.push(entry)
-      break if message_ids_with_seq.length >= MAX_MESSAGES_PER_SYNC
+      uid_message_pairs.push(entry)
+      break if uid_message_pairs.length >= MAX_MESSAGES_PER_SYNC
     end
   end
 
-  def build_message_id_entry(data)
-    mail = build_mail_from_string(data.attr['BODY[HEADER]'])
+  def build_message_id_entry(header_str, uid)
+    mail = build_mail_from_string(header_str)
     return nil if MailPresenter.new(mail, channel.account).notification_email_from_chatwoot?
 
     message_id = mail.message_id
     return nil if message_id.blank?
     return nil if email_already_present?(channel, message_id)
 
-    [data.seqno, message_id]
+    [uid, message_id]
   end
 
-  # Sends a SEARCH command to search the mailbox for messages that were
-  # created between yesterday (or given date) and today and returns message sequence numbers.
-  # Return <message set>
-  def fetch_available_mail_sequence_numbers
-    imap_client.search(['SINCE', since])
+  def process_message_by_uid(uid, message_id)
+    if message_id.blank?
+      Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Empty message id for UID #{uid} in #{channel.email}."
+      return
+    end
+
+    return if email_already_present?(channel, message_id)
+
+    result = imap_client.uid_fetch(uid, 'RFC822')
+    if result.blank?
+      Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetch failed for #{channel.email} UID #{uid}."
+      return
+    end
+
+    mail_str = result[0].attr['RFC822']
+    return if mail_str.blank?
+
+    inbound_mail = build_mail_from_string(mail_str)
+    mail_info_logger(inbound_mail, uid)
+    inbound_mail
   end
 
   def build_imap_client
@@ -148,8 +154,30 @@ class Imap::BaseFetchEmailService
     Mail.read_from_string(raw_email_content)
   end
 
+  # The date to use on the very first sync — inbox creation date, capped at 7 days ago
+  # to avoid importing a massive historical backlog.
+  def initial_since_date
+    inbox_created = channel.inbox.created_at.to_date
+    cutoff = [inbox_created, 7.days.ago.to_date].max
+    cutoff.strftime('%d-%b-%Y')
+  end
+
+  # Fallback date for error recovery
   def since
     previous_day = Time.zone.today - (interval || 1).to_i
     previous_day.strftime('%d-%b-%Y')
+  end
+
+  def stored_last_uid
+    (channel.provider_config || {})['last_imap_uid'].to_i
+  end
+
+  def save_last_uid(uid)
+    return if uid.nil?
+
+    updated_config = (channel.provider_config || {}).merge('last_imap_uid' => uid)
+    channel.update_column(:provider_config, updated_config)
+  rescue StandardError => e
+    Rails.logger.error "[IMAP::FETCH_EMAIL_SERVICE] Failed to save last UID for #{channel.email}: #{e.message}"
   end
 end

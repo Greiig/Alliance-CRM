@@ -126,6 +126,10 @@ Rails.application.routes.draw do
           end
           resources :quotes, only: [:index, :show, :create, :update, :destroy]
           resources :campaigns, only: [:index, :create, :show, :update, :destroy]
+          resources :insurance_campaigns, only: [:index, :show, :create, :update, :destroy] do
+            collection { get :search }
+            member { patch :update_client }
+          end
           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
           namespace :channels do
             resource :twilio_channel, only: [:create]
